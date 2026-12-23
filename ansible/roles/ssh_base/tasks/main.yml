@@ -1,0 +1,32 @@
+- name: Ensure openssh-server is installed
+  ansible.builtin.apt:
+    name: openssh-server
+    state: present
+    update_cache: true
+  become: true
+
+- name: Ensure ssh service is enabled and running
+  ansible.builtin.service:
+    name: ssh
+    state: started
+    enabled: true
+  become: true
+
+- name: Ensure SSH authorized keys are present
+  ansible.posix.authorized_key:
+    user: "{{ ansible_user }}"
+    state: present
+    key: "{{ item }}"
+    exclusive: false
+  loop: "{{ ssh_authorized_keys }}"
+  become: true
+
+- name: Enforce key-based SSH and disable root login
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/99-hardening.conf
+    mode: "0644"
+    content: |
+      PasswordAuthentication no
+      PermitRootLogin no
+  become: true
+  notify: Reload ssh
